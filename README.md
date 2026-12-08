@@ -8,7 +8,4 @@ Aplicación web interactiva para analizar y proyectar series temporales de cript
 - Opción para excluir fines de semana en activos bursátiles tradicionales.
 - Visualización interactiva con intervalos de confianza y descomposición de tendencias.
 
-## 🚀 Ejecución local
-```bash
-pip install -r requirements.txt
-streamlit run app.py
+<img width="1262" height="424" alt="image" src="https://github.com/user-attachments/assets/666c59a2-6345-48bc-8ed9-f3a81df675c7" />
