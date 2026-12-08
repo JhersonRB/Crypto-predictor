@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+import pandas as pd
 import plotly.graph_objects as go
 from prophet.plot import plot_components_plotly
 import streamlit as st
@@ -13,14 +14,13 @@ st.markdown(
     "*Aviso: Proyecto con fines educativos, no constituye asesoramiento financiero.*"
 )
 
-# --- Barra lateral de controles ---
 st.sidebar.header("Configuración")
 
 popular_tickers = ["BTC-USD", "ETH-USD", "SOL-USD", "AAPL", "TSLA", "Otro..."]
 selection = st.sidebar.selectbox("Activo financiero", popular_tickers)
 
 if selection == "Otro...":
-    ticker = st.sidebar.text_input("Escribe el ticker de Yahoo Finance", value="ADA-USD").upper()
+    ticker = st.sidebar.text_input("Escribe el ticker de Yahoo Finance", value="ADA-USD").strip().upper()
 else:
     ticker = selection
 
@@ -39,38 +39,43 @@ run_button = st.sidebar.button("Generar Predicción", type="primary")
 
 
 @st.cache_data(ttl=3600)
-def get_cached_data(t: str, start: str, end: str):
+def get_cached_data(t: str, start: str, end: str) -> pd.DataFrame:
     return load_data(t, start, end)
 
 
-# --- Ejecución principal ---
 if run_button:
-    if start_date >= end_date:
+    if not ticker:
+        st.error("Por favor, introduce un símbolo de activo válido.")
+    elif start_date >= end_date:
         st.error("La fecha de inicio debe ser anterior a la fecha de fin.")
     else:
         with st.spinner(f"Descargando datos de {ticker} y entrenando modelo..."):
-            df = get_cached_data(ticker, start_date.strftime("%Y-%m-%d"), end_date.strftime("%Y-%m-%d"))
+            df = get_cached_data(
+                ticker,
+                start_date.strftime("%Y-%m-%d"),
+                end_date.strftime("%Y-%m-%d"),
+            )
 
             if df.empty:
                 st.error(f"No se encontraron datos para '{ticker}'. Revisa que el símbolo exista en Yahoo Finance.")
+            elif len(df) < 2:
+                st.warning("Se necesitan al menos 2 días de datos históricos. Amplía el rango de fechas.")
             else:
                 model, forecast = train_and_predict(df, periods, exclude_weekends)
 
-                # Métrica destacada: predicción para mañana (o último día disponible)
                 next_day = pd.Timestamp(today + timedelta(days=1))
                 pred_row = forecast[forecast["ds"] == next_day]
                 if pred_row.empty:
                     pred_row = forecast.iloc[[-1]]
 
                 pred_date = pred_row["ds"].dt.strftime("%Y-%m-%d").item()
-                pred_val = pred_row["yhat"].item()
-                last_real = df["y"].iloc[-1]
+                pred_val = float(pred_row["yhat"].item())
+                last_real = float(df["y"].iloc[-1])
 
                 col1, col2 = st.columns(2)
                 col1.metric("Último precio real registrado", f"${last_real:,.2f}")
                 col2.metric(f"Predicción ({pred_date})", f"${pred_val:,.2f}")
 
-                # Gráfica unificada en Plotly (Histórico + Predicción + Banda de confianza)
                 fig = go.Figure()
 
                 fig.add_trace(
@@ -134,10 +139,11 @@ if run_button:
 
                 st.plotly_chart(fig, use_container_width=True)
 
-                # Gráficas secundarias ocultas en un desplegable
                 with st.expander("Ver análisis técnico de tendencias (Componentes de Prophet)"):
-                    fig_comp = plot_components_plotly(model, forecast)
-                    st.plotly_chart(fig_comp, use_container_width=True)
+                    try:
+                        fig_comp = plot_components_plotly(model, forecast)
+                        st.plotly_chart(fig_comp, use_container_width=True)
+                    except Exception as e:
+                        st.info(f"No se pudieron generar los componentes gráficos en esta versión: {e}")
 else:
     st.info("Ajusta los parámetros en el menú de la izquierda y pulsa **Generar Predicción**.")
-    
