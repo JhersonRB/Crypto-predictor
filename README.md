@@ -7,5 +7,8 @@ Aplicación web interactiva para analizar y proyectar series temporales de cript
 - Filtro interactivo de rango histórico de fechas y horizonte de predicción (7 a 365 días).
 - Opción para excluir fines de semana en activos bursátiles tradicionales.
 - Visualización interactiva con intervalos de confianza y descomposición de tendencias.
-URL: https://crypto-predictor-4zzljadt22lvrjxsiqtaa6.streamlit.app/ 
+
+
+🌐 https://crypto-predictor-4zzljadt22lvrjxsiqtaa6.streamlit.app/
+  
 <img width="1262" height="424" alt="image" src="https://github.com/user-attachments/assets/666c59a2-6345-48bc-8ed9-f3a81df675c7" />
